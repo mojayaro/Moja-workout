@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FFFFFF">
+<title>専用筋肉管理台帳</title>
+<style>
+:root{
+  --text:#2C2C2B; --text2:#7D7A75; --canvas:#FFFFFF; --soft:#F9F8F7; --soft2:#F0EFED;
+  --border:#E6E5E3; --blue:#2783DE; --blue-soft:#E5F2FC; --green:#46A171; --green-soft:#E8F1EC;
+  --orange:#D5803B; --orange-soft:#FBEBDE; --red:#E56458; --red-soft:#FCE9E7;
+  --radius:8px; --radius-lg:12px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --text:#FFFFFF; --text2:rgba(255,255,255,0.65); --canvas:#191919; --soft:#202020; --soft2:#282828;
+    --border:rgba(255,255,255,0.20); --blue:#5E9FE8; --blue-soft:rgba(94,159,232,0.12);
+    --green:#72BC8F; --green-soft:rgba(114,188,143,0.12); --orange:#DE9255; --orange-soft:rgba(222,146,85,0.12);
+    --red:#E97366; --red-soft:rgba(233,115,102,0.12);
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Noto Sans JP",Roboto,sans-serif;
+  background:var(--canvas); color:var(--text); font-size:16px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{padding:20px 16px 12px;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:22px;font-weight:700;letter-spacing:.01em}
+header .hright{display:flex;align-items:center;gap:10px}
+header .date{font-size:14px;color:var(--text2)}
+.hbtn{
+  width:44px;height:44px;border:1px solid var(--border);background:var(--soft);
+  border-radius:10px;font-size:20px;cursor:pointer;line-height:1;
+}
+.hbtn:active{background:var(--soft2)}
+main{flex:1;padding:0 16px}
+section[hidden]{display:none}
+
+/* cards */
+.card{background:var(--soft);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;margin-bottom:16px}
+.card h2{font-size:15px;font-weight:600;color:var(--text2);margin-bottom:12px}
+
+/* home */
+.home-grid{
+  display:grid;grid-template-columns:7fr 3fr;gap:8px;margin-bottom:12px;
+  grid-template-areas:"cal c7" "cal c28" "days call";
+  align-items:stretch;
+}
+.hc{padding:10px;margin-bottom:0}
+.hc h3{font-size:9.5px;font-weight:700;color:var(--text2);line-height:1.3;margin-bottom:4px;white-space:nowrap}
+.hvol{font-size:17px;font-weight:800;line-height:1.1;white-space:nowrap}
+.hvol small{font-size:10px;font-weight:700;color:var(--text2);margin-left:2px}
+.hsub{font-size:9.5px;color:var(--text2);margin-top:3px;line-height:1.4}
+.wk-list{margin-top:8px;border-top:1px solid var(--border)}
+.wkrow{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:10px;border-bottom:1px solid var(--border);color:var(--text2)}
+.wkrow:last-child{border-bottom:none;padding-bottom:0}
+.wkrow b{color:var(--text);font-size:10.5px;white-space:nowrap;margin-left:4px}
+.wkrow.now{color:var(--text);font-weight:600}
+.hc.days{padding:6px 10px}
+.days-in{display:flex;align-items:center;gap:8px;height:100%}
+.days-in .grp{display:flex;align-items:center;gap:8px}
+.days-in .dl{font-size:12px;font-weight:800;color:var(--text);line-height:1.15;letter-spacing:.03em}
+.days-in b{font-size:30px;font-weight:800;line-height:1}
+.days-in .du{font-size:12px;font-weight:700;color:var(--text2)}
+.days-in .phys{flex:1;display:flex;align-items:center;justify-content:center}
+.days-in .phys svg{display:block}
+.days-in .grp.total{flex-direction:column;align-items:center;gap:3px}
+.days-in .grp.total .dl{font-size:9px;color:var(--text2)}
+.days-in .pill{background:var(--canvas);border:1px solid var(--border);border-radius:8px;padding:2px 9px;font-size:10px;font-weight:700;color:var(--text2);white-space:nowrap}
+.days-in .pill b{font-size:14px;color:var(--text);margin-right:3px}
+.days-in .sep{width:1px;height:28px;background:var(--border)}
+.mini-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.mini-head h2{margin-bottom:0;color:var(--text);font-size:13px}
+.mini-link{font-size:11px;color:var(--blue);font-weight:600}
+#homeCalCard{cursor:pointer;display:flex;flex-direction:column}
+#homeCalCard .cal-grid{flex:1;grid-auto-rows:1fr}
+#homeCalCard .cal-cell{aspect-ratio:auto;min-height:26px}
+#homeCalCard:active{background:var(--soft2)}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  border:1px solid var(--border);background:var(--canvas);color:var(--text);
+  border-radius:999px;padding:10px 14px;font-size:14px;cursor:pointer;min-height:44px;
+}
+.chip.on{background:var(--blue-soft);border-color:var(--blue);color:var(--blue);font-weight:600}
+.chips.small .chip{padding:8px 12px;min-height:40px;font-size:13px}
+.backrow{
+  border:none;background:none;color:var(--blue);font-size:15px;font-weight:600;
+  cursor:pointer;padding:4px 0 14px;display:block;min-height:44px;
+}
+
+/* form */
+.field-row{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:12px;color:var(--text2);font-weight:600}
+.field input,.field select{
+  border:1px solid var(--border);border-radius:var(--radius);padding:11px 12px;font-size:16px;
+  background:var(--canvas);color:var(--text);width:100%;min-height:44px;
+  -webkit-appearance:none;appearance:none;
+}
+.field select{
+  background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237D7A75' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;
+}
+.field input:focus,.field select:focus{outline:2px solid var(--blue);outline-offset:-1px;border-color:var(--blue)}
+.field.full{margin-top:12px}
+.hint{font-size:12px;color:var(--text2);margin-top:8px}
+.btn{
+  display:block;width:100%;border:none;border-radius:var(--radius);min-height:48px;
+  font-size:16px;font-weight:600;cursor:pointer;margin-top:14px;
+}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.ghost{background:var(--canvas);border:1px solid var(--border);color:var(--text);margin-top:8px}
+.btn.danger{background:var(--red-soft);color:var(--red);border:1px solid var(--red)}
+.btn:active{opacity:.8}
+
+/* set table */
+#setArea{margin-top:12px}
+.set-h,.set-row{display:grid;grid-template-columns:44px 1fr 1fr 40px;gap:6px;align-items:center}
+#setArea.no-weight .set-h,#setArea.no-weight .set-row{grid-template-columns:44px 1fr 40px}
+#setArea.no-weight .sw,#setArea.no-weight .set-h .hw{display:none}
+.set-h{font-size:12px;color:var(--text2);font-weight:600;margin-bottom:2px}
+.set-h span{text-align:center}
+.set-row{margin-top:6px}
+.set-no{text-align:center;font-weight:700;font-size:14px;color:var(--text2)}
+.set-row input{
+  border:1px solid var(--border);border-radius:var(--radius);padding:10px 10px;font-size:16px;
+  background:var(--canvas);color:var(--text);width:100%;min-height:44px;text-align:center;
+  -webkit-appearance:none;appearance:none;
+}
+.set-row input:focus{outline:2px solid var(--blue);outline-offset:-1px;border-color:var(--blue)}
+.set-del{
+  border:none;background:none;color:var(--text2);font-size:16px;cursor:pointer;
+  width:40px;height:44px;border-radius:8px;
+}
+.set-del:disabled{opacity:.3;cursor:default}
+.set-del:not(:disabled):active{background:var(--red-soft);color:var(--red)}
+#btnAddSet{min-height:44px;font-size:14px;margin-top:10px}
+
+/* record list */
+.rec{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--border)}
+.rec:last-child{border-bottom:none}
+.rec .ic{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;background:var(--soft2)}
+.rec .body{flex:1;min-width:0}
+.rec .name{font-weight:600;font-size:15px}
+.rec .meta{font-size:13px;color:var(--text2)}
+.rec .kcal{font-size:13px;font-weight:700;color:var(--orange);white-space:nowrap}
+.rec .del{
+  border:none;background:none;color:var(--text2);font-size:18px;cursor:pointer;
+  width:44px;height:44px;flex-shrink:0;border-radius:8px;
+}
+.rec .del:active{background:var(--red-soft);color:var(--red)}
+.day-head{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 4px}
+.day-head .d{font-weight:700;font-size:15px}
+.day-head .t{font-size:13px;color:var(--orange);font-weight:600}
+.empty{text-align:center;color:var(--text2);padding:40px 16px;font-size:14px}
+.empty .big{font-size:40px;margin-bottom:8px}
+
+/* today summary */
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi{background:var(--canvas);border:1px solid var(--border);border-radius:var(--radius);padding:10px 8px;text-align:center}
+.kpi .v{font-size:20px;font-weight:700;line-height:1.2}
+.kpi .v small{font-size:12px;font-weight:600;color:var(--text2);margin-left:2px}
+.kpi .l{font-size:12px;color:var(--text2);margin-top:2px}
+.kpi.blue .v{color:var(--blue)}
+.kpi.green .v{color:var(--green)}
+.kpi.orange .v{color:var(--orange)}
+
+/* stats */
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft2);border-radius:var(--radius);padding:3px;margin-bottom:16px}
+.seg button{border:none;background:none;border-radius:6px;padding:10px;font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;min-height:44px}
+.seg button.on{background:var(--canvas);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+canvas.chart{width:100%;height:190px;display:block}
+.rank{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.rank:last-child{border-bottom:none}
+.rank .no{width:24px;height:24px;border-radius:50%;background:var(--soft2);color:var(--text2);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.rank:first-child .no{background:var(--blue-soft);color:var(--blue)}
+.rank .nm{flex:1;font-size:14px;font-weight:600}
+.rank .ct{font-size:13px;color:var(--text2)}
+
+/* calendars */
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cal-head h2{margin-bottom:0;color:var(--text);font-size:15px}
+.cal-head .nav{
+  width:44px;height:44px;border:1px solid var(--border);background:var(--canvas);color:var(--text2);
+  border-radius:8px;font-size:18px;cursor:pointer;line-height:1;
+}
+.cal-head .nav:active{background:var(--soft2)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-grid.mini{gap:3px}
+.cal-wd{text-align:center;font-size:11px;font-weight:600;color:var(--text2);padding:2px 0}
+.cal-grid.mini .cal-wd{font-size:10px}
+.cal-wd.sun{color:var(--red)}
+.cal-wd.sat{color:var(--blue)}
+.cal-cell{
+  aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:600;color:var(--text2);background:var(--soft2);
+}
+.cal-grid.mini .cal-cell{font-size:10px;border-radius:4px}
+.cal-cell.blank{background:transparent}
+.cal-cell.filled{color:#fff;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.cal-cell.today{outline:2px solid var(--text);outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:12px}
+.legend .li{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text2)}
+.legend .sw{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+
+/* weekly calendar */
+.wday{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);align-items:center}
+.wday:last-of-type{border-bottom:none}
+.wd{width:48px;flex-shrink:0;text-align:center;border-radius:8px;padding:4px 0}
+.wd .ww{display:block;font-size:11px;font-weight:700;color:var(--text2)}
+.wd .dd{display:block;font-size:15px;font-weight:700}
+.wd.sun .ww{color:var(--red)}
+.wd.sat .ww{color:var(--blue)}
+.wd.today{background:var(--blue-soft)}
+.wd.today .dd{color:var(--blue)}
+.wbody{flex:1;min-width:0}
+.badges{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:3px}
+.badge{color:#fff;font-size:11px;font-weight:700;border-radius:5px;padding:2px 7px;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+.wstats{font-size:12.5px;color:var(--text2)}
+.wstats b{color:var(--text)}
+.wrest{font-size:13px;color:var(--text2)}
+.wk-total{
+  margin-top:12px;padding:10px 12px;background:var(--canvas);border:1px solid var(--border);
+  border-radius:8px;font-size:13px;color:var(--text2);line-height:1.7;
+}
+.wk-total b{color:var(--text)}
+
+/* settings */
+.set-note{font-size:13px;color:var(--text2);line-height:1.6;margin-top:8px}
+
+/* tab bar */
+.tabbar{
+  position:fixed;bottom:0;left:0;right:0;background:var(--canvas);
+  border-top:1px solid var(--border);display:flex;justify-content:center;
+  padding-bottom:env(safe-area-inset-bottom);z-index:10;
+}
+.tabbar .inner{display:grid;grid-template-columns:repeat(4,1fr);width:100%;max-width:520px}
+.tabbar button{
+  border:none;background:none;padding:8px 4px 10px;cursor:pointer;color:var(--text2);
+  font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;
+}
+.tabbar button .em{font-size:22px;line-height:1}
+.tabbar button.on{color:var(--blue)}
+
+/* toast */
+#toast{
+  position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(10px);
+  background:var(--text);color:var(--canvas);padding:10px 18px;border-radius:999px;
+  font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;z-index:20;white-space:nowrap;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion: reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>💪 専用筋肉管理台帳</h1>
+    <div class="hright">
+      <span class="date" id="headerDate"></span>
+      <button class="hbtn" id="btnHistory" aria-label="履歴を開く">📖</button>
+    </div>
+  </header>
+  <main>
+
+    <!-- ====== ホーム ====== -->
+    <section id="tab-home">
+      <div class="home-grid">
+        <div class="card hc" id="homeCalCard" role="button" tabindex="0" aria-label="カレンダーをタップして分析を開く" style="grid-area:cal">
+          <div class="mini-head"><h2 id="hCalTitle"></h2><span class="mini-link">分析 ›</span></div>
+          <div class="cal-grid mini" id="hGrid"></div>
+        </div>
+        <div class="card hc" style="grid-area:c7">
+          <h3>合計負荷量/7日間</h3>
+          <div class="hvol" id="h7Vol">0<small>kg</small></div>
+          <div class="hsub" id="h7Sub"></div>
+          <div class="wk-list" id="hWeeks"></div>
+        </div>
+        <div class="card hc" style="grid-area:c28">
+          <h3>合計負荷量/28日間</h3>
+          <div class="hvol" id="h28Vol">0<small>kg</small></div>
+          <div class="hsub" id="h28Sub"></div>
+        </div>
+        <div class="card hc days" style="grid-area:days">
+          <div class="days-in">
+            <div class="grp"><span class="dl">MONTHLY<br>ARCHIVE</span><span class="sep"></span><b id="hMonthDays">0</b><span class="du">days</span></div>
+            <span class="phys" id="hPhys"></span>
+            <div class="grp total"><span class="dl">TOTAL</span><span class="pill"><b id="hTotalDays">0</b>days</span></div>
+          </div>
+        </div>
+        <div class="card hc" style="grid-area:call">
+          <h3>総合計負荷量/全期間</h3>
+          <div class="hvol" id="hAllVol">0<small>kg</small></div>
+          <div class="hsub" id="hAllSub"></div>
+        </div>
+      </div>
+      <button class="btn primary" id="btnGoLog" style="margin-bottom:16px">＋ トレーニングを追加</button>
+    </section>
+
+    <!-- ====== 記録 ====== -->
+    <section id="tab-log" hidden>
+      <div class="card">
+        <h2>今日の合計</h2>
+        <div class="kpis">
+          <div class="kpi blue"><div class="v" id="todayCount">0<small>種目</small></div><div class="l">トレーニング</div></div>
+          <div class="kpi orange"><div class="v" id="todayKcal">0<small>kcal</small></div><div class="l">消費カロリー</div></div>
+          <div class="kpi green"><div class="v" id="todayVol">0<small>kg</small></div><div class="l">負荷量</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>トレーニングを記録</h2>
+        <div class="chips small" id="catChips" role="tablist" aria-label="部位"></div>
+        <div class="field full">
+          <label for="exSelect">種目（��近使った種目が上に並びます）</label>
+          <select id="exSelect"></select>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="inDate">日付</label><input type="date" id="inDate"></div>
+          <div class="field" id="fMin"><label for="inMin" id="minLabel">時間（分・空欄なら自動計算）</label><input type="number" id="inMin" inputmode="numeric" min="1" placeholder="自動"></div>
+        </div>
+        <div id="setArea">
+          <div class="set-h"><span>セット</span><span class="hw">重量（kg）</span><span>回数</span><span></span></div>
+          <div id="setRows"></div>
+          <button class="btn ghost" id="btnAddSet">＋ セットを追加</button>
+        </div>
+        <p class="hint" id="kcalPreview">種目を選んで入力すると、消費カロリーを自動計算します</p>
+        <button class="btn primary" id="btnAdd">記録する</button>
+      </div>
+
+      <div class="card">
+        <h2>今日の記録</h2>
+        <div id="todayList"></div>
+      </div>
+    </section>
+
+    <!-- ====== 履歴（ホーム右上の📖から） ====== -->
+    <section id="tab-history" hidden>
+      <button class="backrow" id="backHome">‹ ホームに戻る</button>
+      <div id="historyList"></div>
+    </section>
+
+    <!-- ====== 分析 ====== -->
+    <section id="tab-stats" hidden>
+      <div class="seg" role="tablist" aria-label="期間">
+        <button id="segWeek" class="on">週（直近7日）</button>
+        <button id="segMonth">月（直近5週）</button>
+      </div>
+      <div class="card">
+        <h2 id="statTitle">この期間のサマリー</h2>
+        <div class="kpis" style="grid-template-columns:repeat(2,1fr)">
+          <div class="kpi blue"><div class="v" id="stDays">0<small>日</small></div><div class="l">トレーニング日数</div></div>
+          <div class="kpi orange"><div class="v" id="stKcal">0<small>kcal</small></div><div class="l">消費カロリー</div></div>
+          <div class="kpi green"><div class="v" id="stVol">0<small>kg</small></div><div class="l">合計負荷量</div></div>
+          <div class="kpi"><div class="v" id="stMin">0<small>分</small></div><div class="l">合計時間</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 id="chartTitle">消費カロリーの推移</h2>
+        <canvas class="chart" id="chart" role="img" aria-label="消費カロリーの棒グラフ"></canvas>
+      </div>
+
+      <!-- 月カレンダー -->
+      <div class="card">
+        <div class="cal-head">
+          <button class="nav" id="mPrev" aria-label="前の月">‹</button>
+          <h2 id="mTitle">月カレンダー</h2>
+          <button class="nav" id="mNext" aria-label="次の月">›</button>
+        </div>
+        <div class="cal-grid" id="mGrid"></div>
+        <div class="legend" id="catLegend"></div>
+      </div>
+
+      <!-- 週カレンダー（日曜始まり） -->
+      <div class="card">
+        <div class="cal-head">
+          <button class="nav" id="wPrev" aria-label="前の週">‹</button>
+          <h2 id="wTitle">週カレンダー</h2>
+          <button class="nav" id="wNext" aria-label="次の週">›</button>
+        </div>
+        <div id="wList"></div>
+        <div class="wk-total" id="wTotal"></div>
+      </div>
+
+      <div class="card">
+        <h2>よくやった種目</h2>
+        <div id="rankList"></div>
+      </div>
+    </section>
+
+    <!-- ====== 設定 ====== -->
+    <section id="tab-settings" hidden>
+      <div class="card">
+        <h2>カロリー計算の設定</h2>
+        <div class="field"><label for="inBody">体重（kg）— 消費カロリー計算に使います</label>
+          <input type="number" id="inBody" inputmode="decimal" min="20" max="200" step="0.1">
+        </div>
+        <p class="set-note">消費カロリーは「METs × 体重 × 時間 × 1.05」で概算しています。</p>
+      </div>
+      <div class="card">
+        <h2>データのバックアップ</h2>
+        <button class="btn primary" id="btnExport">📤 エクスポート（JSON書き出し）</button>
+        <button class="btn ghost" id="btnImport">📥 インポート（JSON読み込み）</button>
+        <input type="file" id="fileImport" accept=".json,application/json" hidden>
+        <p class="set-note">記録はこのスマホのブラウザ内に保存されます。月に1回エクスポートして、ファイルアプリやGoogleドライブに保存しておくと安心です。機種変更時はエクスポート→新端末でインポートで引き継げます。</p>
+      </div>
+      <div class="card">
+        <h2>その他</h2>
+        <button class="btn ghost" id="btnDemo">🧪 サンプルデータを追加（お試し用）</button>
+        <button class="btn danger" id="btnClear">🗑 全データを削除</button>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="tabbar">
+    <div class="inner">
+      <button data-tab="home" class="on"><span class="em">🏠</span>ホーム</button>
+      <button data-tab="log"><span class="em">✍️</span>記録</button>
+      <button data-tab="stats"><span class="em">📊</span>分析</button>
+      <button data-tab="settings"><span class="em">⚙️</span>設定</button>
+    </div>
+  </nav>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* QA flags (do not change in production) */
+const QA_DEMO = false;
+const QA_TAB = "home";
+
+/* ===== 部位・種目カタログ（METs：運動強度 / w：重量入力あり / cardio：有酸素） ===== */
+const CATALOG = [
+  {cat:"胸", icon:"🏋️", color:"#E56458", items:[
+    {n:"ベンチプレス",m:5.0,w:1},
+    {n:"インクラインベンチプレス",m:5.0,w:1},
+    {n:"ダンベルプレス",m:5.0,w:1},
+    {n:"インクラインダンベルプレス",m:5.0,w:1},
+    {n:"ダンベルフライ",m:4.5,w:1},
+    {n:"ケーブルクロスオーバー",m:4.5,w:1},
+    {n:"ケーブルフライ",m:4.5,w:1},
+    {n:"チェストプレス（マシン）",m:4.5,w:1},
+    {n:"ディップス",m:5.0,w:0},
+    {n:"腕立て伏せ",m:4.0,w:0}]},
+  {cat:"肩", icon:"🤸", color:"#D5803B", items:[
+    {n:"バーベルショルダープレス",m:5.0,w:1},
+    {n:"ダンベルショルダープレス",m:5.0,w:1},
+    {n:"アーノルドプレス",m:5.0,w:1},
+    {n:"サイドレイズ（ダンベル）",m:4.0,w:1},
+    {n:"ケーブルサイドレイズ",m:4.0,w:1},
+    {n:"フロントレイズ（ダンベル）",m:4.0,w:1},
+    {n:"リアレイズ（ダンベル）",m:4.0,w:1},
+    {n:"フェイスプル（ケーブル）",m:4.0,w:1},
+    {n:"アップライトロウ（バーベル）",m:4.5,w:1},
+    {n:"シュラッグ（ダンベル）",m:4.0,w:1}]},
+  {cat:"背中", icon:"🧗", color:"#2783DE", items:[
+    {n:"デッドリフト",m:6.0,w:1},
+    {n:"ベントオーバーロウ（バーベル）",m:5.5,w:1},
+    {n:"ワンハンドロウ（ダンベル）",m:5.0,w:1},
+    {n:"ラットプルダウン（ケーブル）",m:5.0,w:1},
+    {n:"シーテッド��ウ（ケーブル）",m:5.0,w:1},
+    {n:"ケーブルプルオーバー",m:4.5,w:1},
+    {n:"Tバーロウ",m:5.5,w:1},
+    {n:"ラックプル（バーベル）",m:5.5,w:1},
+    {n:"懸垂（チンニング）",m:8.0,w:0},
+    {n:"バックエクステンション",m:3.8,w:0}]},
+  {cat:"腕", icon:"💪", color:"#BF8EDA", items:[
+    {n:"バーベルカール",m:4.0,w:1},
+    {n:"ダンベルカール",m:4.0,w:1},
+    {n:"ハンマーカール（ダンベル）",m:4.0,w:1},
+    {n:"インクラインダンベルカール",m:4.0,w:1},
+    {n:"ケーブルカール",m:4.0,w:1},
+    {n:"プレスダウン（ケーブル）",m:4.0,w:1},
+    {n:"ライイングエクステンション（バーベル）",m:4.0,w:1},
+    {n:"フレンチプレス（ダンベル）",m:4.0,w:1},
+    {n:"オーバーヘッドエクステンション（ケーブル）",m:4.0,w:1},
+    {n:"ナローベンチプレス",m:5.0,w:1}]},
+  {cat:"脚", icon:"🦵", color:"#46A171", items:[
+    {n:"スクワット（バーベル）",m:5.5,w:1},
+    {n:"フロントスクワット",m:5.5,w:1},
+    {n:"ブルガリアンスクワット（ダンベル）",m:5.0,w:1},
+    {n:"ランジ（ダンベル）",m:4.5,w:1},
+    {n:"ルーマニアンデッドリフト",m:5.5,w:1},
+    {n:"ヒップスラスト（バーベル）",m:5.0,w:1},
+    {n:"レッグプレス（マシン）",m:5.0,w:1},
+    {n:"レッグエクステンション（マシン）",m:4.5,w:1},
+    {n:"レッグカール（マシン）",m:4.5,w:1},
+    {n:"カーフレイズ",m:3.5,w:1}]},
+  {cat:"有酸素", icon:"🏃", color:"#4FB9C9", items:[
+    {n:"ランニング",m:8.3,w:0,cardio:1},
+    {n:"ジョギング",m:7.0,w:0,cardio:1},
+    {n:"ウォーキング",m:3.5,w:0,cardio:1},
+    {n:"サイクリング",m:6.8,w:0,cardio:1},
+    {n:"エアロバイク",m:6.8,w:0,cardio:1},
+    {n:"クロストレーナー",m:5.0,w:0,cardio:1},
+    {n:"ローイングマシン",m:7.0,w:0,cardio:1},
+    {n:"ステアクライマー（階段）",m:9.0,w:0,cardio:1},
+    {n:"縄跳び",m:11.0,w:0,cardio:1},
+    {n:"水泳",m:6.0,w:0,cardio:1}]}
+];
+const NAME_EX = {};
+CATALOG.forEach(c=>c.items.forEach(it=>NAME_EX[it.n]={item:it, cat:c.cat, icon:c.icon, color:c.color}));
+const CAT_META = {};
+CATALOG.forEach(c=>CAT_META[c.cat]={icon:c.icon,color:c.color});
+
+/* ===== ストレージ ===== */
+const K_REC="kintore_records", K_SET="kintore_settings";
+function loadRecords(){ try{return JSON.parse(localStorage.getItem(K_REC))||[]}catch(e){return[]} }
+function saveRecords(r){ localStorage.setItem(K_REC, JSON.stringify(r)); }
+function loadSettings(){ try{return Object.assign({bodyWeight:65, recent:{}}, JSON.parse(localStorage.getItem(K_SET))||{})}catch(e){return{bodyWeight:65, recent:{}}} }
+function saveSettings(s){ localStorage.setItem(K_SET, JSON.stringify(s)); }
+let records = loadRecords();
+let settings = loadSettings();
+
+/* ===== ユーティリティ ===== */
+const $ = s=>document.querySelector(s);
+const WDAYS = ["日","月","火","水","木","金","土"];
+function fmtDate(d){ const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),dd=String(d.getDate()).padStart(2,"0"); return y+"-"+m+"-"+dd; }
+function todayStr(){ return fmtDate(new Date()); }
+function jpDate(s){ const [y,m,d]=s.split("-").map(Number); const wd=WDAYS[new Date(y,m-1,d).getDay()]; return m+"/"+d+"（"+wd+"）"; }
+function num(v){ const n=parseFloat(v); return isFinite(n)?n:0; }
+function fmt(n){ return Math.round(n).toLocaleString("ja-JP"); }
+function fmtVol(kg){
+  if(kg>=1000){ const t=(kg/1000); return `<span>${t>=100?Math.round(t).toLocaleString("ja-JP"):t.toFixed(2)}</span><small>t</small>`; }
+  return `<span>${fmt(kg)}</span><small>kg</small>`;
+}
+function fmtVolText(kg){ return kg>=1000 ? (kg/1000).toFixed(2)+" t" : fmt(kg)+" kg"; }
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),1800); }
+function cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function catOf(r){ return r.cat || (NAME_EX[r.name]&&NAME_EX[r.name].cat) || null; }
+function iconOf(r){ const c=catOf(r); return c&&CAT_META[c]?CAT_META[c].icon:"🏋️"; }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+
+/* ===== カロリー計算 ===== */
+function calcKcal(met, minutes){ return 1.05 * met * settings.bodyWeight * (minutes/60); }
+
+/* ===== フォーム：部位チップ + 種目プルダウン ===== */
+let selCat = 0;
+function renderCatChips(){
+  $("#catChips").innerHTML = CATALOG.map((c,i)=>
+    `<button class="chip${i===selCat?" on":""}" data-i="${i}">${c.icon} ${c.cat}</button>`).join("");
+}
+function renderExSelect(keepValue){
+  const sel = $("#exSelect");
+  const prev = keepValue ? sel.value : "";
+  const items = CATALOG[selCat].items;
+  const recent = settings.recent||{};
+  const recentItems = items.filter(it=>recent[it.n]).sort((a,b)=>recent[b.n]-recent[a.n]).slice(0,5);
+  let html = `<option value="">種目を選択…</option>`;
+  if(recentItems.length){
+    html += `<optgroup label="🕒 最近使った種目">`+
+      recentItems.map(it=>`<option value="${it.n}">${it.n}</option>`).join("")+`</optgroup>`;
+  }
+  html += `<optgroup label="${CATALOG[selCat].icon} ${CATALOG[selCat].cat}の種目">`+
+    items.map(it=>`<option value="${it.n}">${it.n}</option>`).join("")+`</optgroup>`;
+  sel.innerHTML = html;
+  sel.value = prev && items.some(it=>it.n===prev) ? prev : "";
+  updateFieldVisibility();
+}
+function currentEx(){
+  const v = $("#exSelect").value;
+  return v && NAME_EX[v] ? NAME_EX[v].item : null;
+}
+function updateFieldVisibility(){
+  const ex = currentEx();
+  const cardio = !!(ex && ex.cardio);
+  const hasW = !!(ex && ex.w);
+  $("#setArea").style.display = cardio ? "none" : "";
+  $("#setArea").classList.toggle("no-weight", !!ex && !hasW && !cardio);
+  $("#minLabel").textContent = cardio ? "時間（分）" : "時間（分・空欄なら自動計算）";
+  $("#inMin").placeholder = cardio ? "30" : "自動";
+  updatePreview();
+}
+function updatePreview(){
+  const ex = currentEx();
+  const p = $("#kcalPreview");
+  if(!ex){ p.textContent="種目を選んで入力すると、消費カロリーを自動計算します"; return; }
+  const minutes = num($("#inMin").value) || (ex.cardio ? 0 : setRows.length*3);
+  if(minutes<=0){ p.textContent = `${ex.n}（METs ${ex.m}）：時間を入力してください`; return; }
+  const kcal = calcKcal(ex.m, minutes);
+  p.textContent = `${ex.n}：約 ${fmt(kcal)} kcal 消費（${minutes}分 × METs ${ex.m} × 体重${settings.bodyWeight}kg）`;
+}
+
+/* ===== セット入力テーブル ===== */
+function defaultRows(){ return [{w:"",r:"",touched:false},{w:"",r:"",touched:false},{w:"",r:"",touched:false}]; }
+let setRows = defaultRows();
+function renderSetRows(){
+  $("#setRows").innerHTML = setRows.map((s,i)=>`<div class="set-row">
+    <span class="set-no">${i+1}</span>
+    <input class="sw" data-i="${i}" type="number" inputmode="decimal" min="0" step="0.5" placeholder="60" value="${s.w}" aria-label="${i+1}セット目の重量">
+    <input class="sr" data-i="${i}" type="number" inputmode="numeric" min="1" placeholder="10" value="${s.r}" aria-label="${i+1}セット目の回数">
+    <button class="set-del" data-i="${i}" aria-label="セット${i+1}を削除" ${setRows.length<=1?"disabled":""}>✕</button>
+  </div>`).join("");
+}
+$("#setRows").addEventListener("input", e=>{
+  const i = +e.target.dataset.i;
+  if(e.target.classList.contains("sw")){
+    setRows[i].w = e.target.value;
+    if(i===0){
+      /* 1セット目の重量を、手動変更していない下のセットに自動コピー */
+      document.querySelectorAll("#setRows .sw").forEach(inp=>{
+        const j = +inp.dataset.i;
+        if(j>0 && !setRows[j].touched){ setRows[j].w = e.target.value; inp.value = e.target.value; }
+      });
+    } else {
+      setRows[i].touched = true;
+    }
+  } else if(e.target.classList.contains("sr")){
+    setRows[i].r = e.target.value;
+  }
+  updatePreview();
+});
+$("#setRows").addEventListener("click", e=>{
+  const b = e.target.closest(".set-del");
+  if(!b || b.disabled) return;
+  setRows.splice(+b.dataset.i, 1);
+  renderSetRows(); updatePreview();
+});
+$("#btnAddSet").addEventListener("click", ()=>{
+  const last = setRows[setRows.length-1];
+  setRows.push({w:last?last.w:"", r:"", touched:false});
+  renderSetRows(); updatePreview();
+});
+
+/* ===== 記録追加・削除 ===== */
+function addRecord(){
+  const ex = currentEx();
+  if(!ex){ toast("種目を選んでください"); return; }
+  const date = $("#inDate").value || todayStr();
+  let rec;
+  if(ex.cardio){
+    const minutes = num($("#inMin").value);
+    if(minutes<=0){ toast("時間を入力してください"); return; }
+    rec = { date, name:ex.n, cat:NAME_EX[ex.n].cat, weight:0, reps:0, sets:0, minutes,
+      kcal:Math.round(calcKcal(ex.m, minutes)), volume:0 };
+  } else {
+    const rows = setRows.map(s=>({w: ex.w?num(s.w):0, r: num(s.r)||10}));
+    const minutes = num($("#inMin").value) || rows.length*3;
+    const volume = Math.round(rows.reduce((s,x)=>s+x.w*x.r,0));
+    rec = { date, name:ex.n, cat:NAME_EX[ex.n].cat,
+      weight:rows[0].w, reps:rows[0].r, sets:rows.length, minutes,
+      setsDetail:rows, kcal:Math.round(calcKcal(ex.m, minutes)), volume };
+  }
+  rec.id = Date.now()+"_"+Math.random().toString(36).slice(2,7);
+  records.push(rec); saveRecords(records);
+  settings.recent = settings.recent||{};
+  settings.recent[ex.n] = Date.now();
+  saveSettings(settings);
+  renderExSelect(true);
+  $("#inMin").value="";
+  setRows = defaultRows(); renderSetRows();
+  renderAll();
+  toast(`記録しました！ +${fmt(rec.kcal)} kcal 🔥`);
+}
+function deleteRecord(id){
+  records = records.filter(r=>r.id!==id); saveRecords(records); renderAll(); toast("削除しました");
+}
+
+/* ===== 描画：記録リスト ===== */
+function recDetail(r){
+  const parts=[];
+  if(r.setsDetail && r.setsDetail.length){
+    const sd=r.setsDetail;
+    const uniform = sd.every(s=>s.w===sd[0].w && s.r===sd[0].r);
+    if(uniform){
+      if(sd[0].w) parts.push(sd[0].w+"kg");
+      parts.push(sd[0].r+"回×"+sd.length+"セット");
+    } else {
+      parts.push(sd.map(s=>(s.w?s.w+"kg":"")+"×"+s.r).join(" / "));
+    }
+  } else {
+    if(r.weight) parts.push(r.weight+"kg");
+    if(r.reps&&r.sets) parts.push(r.reps+"回×"+r.sets+"セット");
+  }
+  parts.push(r.minutes+"分");
+  return parts.join(" ・ ");
+}
+function recHtml(r){
+  const c = catOf(r);
+  const color = c&&CAT_META[c]?CAT_META[c].color:"#7D7A75";
+  return `<div class="rec">
+    <div class="ic" style="background:${color}22">${iconOf(r)}</div>
+    <div class="body"><div class="name">${r.name}</div><div class="meta">${c?c+" ・ ":""}${recDetail(r)}</div></div>
+    <span class="kcal">${fmt(r.kcal)} kcal</span>
+    <button class="del" data-id="${r.id}" aria-label="${r.name}の記録を削除">✕</button>
+  </div>`;
+}
+function renderToday(){
+  const t = todayStr();
+  const list = records.filter(r=>r.date===t);
+  $("#todayCount").innerHTML = list.length+"<small>種目</small>";
+  $("#todayKcal").innerHTML = fmt(list.reduce((s,r)=>s+r.kcal,0))+"<small>kcal</small>";
+  $("#todayVol").innerHTML = fmt(list.reduce((s,r)=>s+r.volume,0))+"<small>kg</small>";
+  $("#todayList").innerHTML = list.length
+    ? list.slice().reverse().map(recHtml).join("")
+    : `<div class="empty"><div class="big">💪</div>今日はまだ記録がありません<br>上のフォームから記録しましょう</div>`;
+}
+function renderHistory(){
+  if(!records.length){
+    $("#historyList").innerHTML = `<div class="empty"><div class="big">📖</div>まだ記録がありません<br>「記録」タブから追加すると、ここに履歴が並びます</div>`;
+    return;
+  }
+  const byDate={};
+  records.forEach(r=>{ (byDate[r.date]=byDate[r.date]||[]).push(r); });
+  const dates = Object.keys(byDate).sort().reverse().slice(0,60);
+  $("#historyList").innerHTML = dates.map(d=>{
+    const list=byDate[d];
+    const kcal=list.reduce((s,r)=>s+r.kcal,0);
+    return `<div class="day-head"><span class="d">${jpDate(d)}${d===todayStr()?" ・今日":""}</span><span class="t">🔥 ${fmt(kcal)} kcal</span></div>
+      <div class="card">${list.map(recHtml).join("")}</div>`;
+  }).join("");
+}
+
+/* ===== 日別集計ヘルパー ===== */
+function dayRecords(dateStr){ return records.filter(r=>r.date===dateStr); }
+function dayCats(dateStr){
+  const set = new Set(dayRecords(dateStr).map(catOf).filter(Boolean));
+  return CATALOG.map(c=>c.cat).filter(c=>set.has(c));
+}
+function rangeRecords(from, to){ return records.filter(r=>r.date>=from && r.date<=to); }
+function sumVol(list){ return list.reduce((s,r)=>s+(r.volume||0),0); }
+function sumKcal(list){ return list.reduce((s,r)=>s+(r.kcal||0),0); }
+
+/* ===== ホーム ===== */
+function fillStyle(cats){
+  const colors = cats.map(c=>CAT_META[c].color);
+  if(colors.length===1) return colors[0];
+  const n=colors.length;
+  const stops = colors.map((c,i)=>`${c} ${(i*100/n).toFixed(1)}% ${((i+1)*100/n).toFixed(1)}%`).join(",");
+  return `linear-gradient(135deg, ${stops})`;
+}
+function calGridHtml(year, month, mini){
+  const first = new Date(year, month, 1);
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const t = todayStr();
+  let html = WDAYS.map((w,i)=>`<div class="cal-wd${i===0?" sun":i===6?" sat":""}">${w}</div>`).join("");
+  for(let i=0;i<first.getDay();i++) html += `<div class="cal-cell blank"></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const key = fmtDate(new Date(year, month, d));
+    const cats = dayCats(key);
+    const cls = ["cal-cell"];
+    let style = "";
+    if(cats.length){ cls.push("filled"); style = `background:${fillStyle(cats)}`; }
+    if(key===t) cls.push("today");
+    const label = cats.length ? `${month+1}月${d}日 ${cats.join("・")}のトレーニング` : `${month+1}月${d}日`;
+    html += `<div class="${cls.join(" ")}" style="${style}" role="img" aria-label="${label}">${d}</div>`;
+  }
+  return html;
+}
+function renderHome(){
+  const now = new Date(); now.setHours(0,0,0,0);
+  /* ミニ月カレンダー */
+  $("#hCalTitle").textContent = now.getFullYear()+"年"+(now.getMonth()+1)+"月";
+  $("#hGrid").innerHTML = calGridHtml(now.getFullYear(), now.getMonth(), true);
+  /* 7日間 */
+  const t = todayStr();
+  const in7 = rangeRecords(fmtDate(addDays(now,-6)), t);
+  $("#h7Vol").innerHTML = fmtVol(sumVol(in7));
+  $("#h7Sub").textContent = `🔥${fmt(sumKcal(in7))}kcal・${new Set(in7.map(r=>r.date)).size}日`;
+  /* 週別リスト（日曜始まり・今週〜4週前） */
+  const sunday = addDays(now, -now.getDay());
+  let wk = "";
+  for(let i=0;i<5;i++){
+    const start = addDays(sunday, -7*i);
+    const end = addDays(start, 6);
+    const list = rangeRecords(fmtDate(start), fmtDate(end));
+    const label = i===0 ? "今週" : i+"週前";
+    wk += `<div class="wkrow${i===0?" now":""}"><span>${label}</span><b>${fmtVolText(sumVol(list))}</b></div>`;
+  }
+  $("#hWeeks").innerHTML = wk;
+  /* 28日間 */
+  const in28 = rangeRecords(fmtDate(addDays(now,-27)), t);
+  $("#h28Vol").innerHTML = fmtVol(sumVol(in28));
+  $("#h28Sub").textContent = `🔥${fmt(sumKcal(in28))}kcal・${new Set(in28.map(r=>r.date)).size}日`;
+  /* 全期間 */
+  $("#hAllVol").innerHTML = fmtVol(sumVol(records));
+  $("#hAllSub").textContent = `🔥${fmt(sumKcal(records))}kcal・全${records.length}件`;
+  /* 日数 */
+  const ym = t.slice(0,7);
+  const mDays = new Set(records.filter(r=>r.date.slice(0,7)===ym).map(r=>r.date)).size;
+  $("#hMonthDays").textContent = mDays;
+  $("#hPhys").innerHTML = physSvg(mDays);
+  $("#hTotalDays").textContent = new Set(records.map(r=>r.date)).size;
+}
+
+/* 今月のトレ日数に応じた体型アイコン（<5:細い人 / 5-9:細マッチョ / 10+:ゴリマッチョ） */
+function physSvg(days){
+  const lv = days>=10 ? 2 : days>=5 ? 1 : 0;
+  const svgs = [
+    `<svg viewBox="0 0 36 36" width="34" height="34" aria-label="細い人"><g stroke="#A8A49D" stroke-width="2.4" stroke-linecap="round" fill="none"><circle cx="18" cy="6" r="3" fill="#A8A49D" stroke="none"/><path d="M18 10.5V21.5"/><path d="M18 13L13 19"/><path d="M18 13L23 19"/><path d="M18 21.5L14.5 31.5"/><path d="M18 21.5L21.5 31.5"/></g></svg>`,
+    `<svg viewBox="0 0 36 36" width="34" height="34" aria-label="細マッチョ"><g stroke="#46A171" stroke-width="3.4" stroke-linecap="round" fill="none"><circle cx="18" cy="6" r="3.3" fill="#46A171" stroke="none"/><path d="M18 11V21.5"/><path d="M16.5 12.5L11 15.5L9.5 10"/><path d="M19.5 12.5L25 15.5L26.5 10"/><path d="M18 21.5L14 31.5"/><path d="M18 21.5L22 31.5"/></g></svg>`,
+    `<svg viewBox="0 0 36 36" width="34" height="34" aria-label="ゴリマッチョ"><g stroke="#E56458" stroke-width="4.6" stroke-linecap="round" fill="none"><circle cx="18" cy="5.5" r="3.2" fill="#E56458" stroke="none"/><path d="M18 11V20" stroke-width="7"/><path d="M11.5 12.5H24.5" stroke-width="5"/><path d="M11.5 13L7.5 15L6.5 8.5"/><path d="M24.5 13L28.5 15L29.5 8.5"/><path d="M15.5 20.5L13 31"/><path d="M20.5 20.5L23 31"/></g></svg>`
+  ];
+  return svgs[lv];
+}
+
+/* ===== 分析（サマリー＋グラフ） ===== */
+let period = "week";
+function statsData(){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const buckets = [];
+  if(period==="week"){
+    for(let i=6;i>=0;i--){
+      const d = addDays(today,-i);
+      const key = fmtDate(d);
+      buckets.push({label:(d.getMonth()+1)+"/"+d.getDate(), sub:WDAYS[d.getDay()], match:r=>r.date===key, today:i===0});
+    }
+  } else {
+    const sunday = addDays(today, -today.getDay());
+    for(let i=4;i>=0;i--){
+      const start = addDays(sunday,-7*i);
+      const end = addDays(start,6);
+      const s=fmtDate(start), e=fmtDate(end);
+      buckets.push({label:(start.getMonth()+1)+"/"+start.getDate()+"週", sub:"", match:r=>r.date>=s&&r.date<=e, today:i===0});
+    }
+  }
+  return buckets.map(b=>{
+    const list = records.filter(b.match);
+    return {label:b.label, sub:b.sub, today:b.today, kcal:sumKcal(list), list};
+  });
+}
+function renderStats(){
+  $("#segWeek").classList.toggle("on", period==="week");
+  $("#segMonth").classList.toggle("on", period==="month");
+  const data = statsData();
+  const all = data.flatMap(d=>d.list);
+  $("#stDays").innerHTML = new Set(all.map(r=>r.date)).size+"<small>日</small>";
+  $("#stKcal").innerHTML = fmt(sumKcal(all))+"<small>kcal</small>";
+  $("#stVol").innerHTML = fmt(sumVol(all))+"<small>kg</small>";
+  $("#stMin").innerHTML = fmt(all.reduce((s,r)=>s+r.minutes,0))+"<small>分</small>";
+  $("#statTitle").textContent = period==="week" ? "直近7日間のサマリー" : "直近5週間のサマリー";
+  $("#chartTitle").textContent = period==="week" ? "消費カロリー（日別）" : "消費カロリー（週別）";
+  drawChart(data);
+  renderMonthCal();
+  renderWeekCal();
+  const cnt={};
+  all.forEach(r=>{ cnt[r.name]=(cnt[r.name]||0)+1; });
+  const rank = Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  $("#rankList").innerHTML = rank.length
+    ? rank.map(([n,c],i)=>`<div class="rank"><span class="no">${i+1}</span><span class="nm">${NAME_EX[n]?NAME_EX[n].icon:"🏋️"} ${n}</span><span class="ct">${c}回</span></div>`).join("")
+    : `<div class="empty">この期間の記録はありません</div>`;
+}
+function drawChart(data){
+  const canvas = $("#chart");
+  const dpr = window.devicePixelRatio||1;
+  const W = canvas.clientWidth || canvas.parentElement.clientWidth - 32;
+  const H = 190;
+  canvas.width=W*dpr; canvas.height=H*dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+  const blue=cssVar("--blue"), soft=cssVar("--blue-soft"), text2=cssVar("--text2"), border=cssVar("--border");
+  const padB=34, padT=22, padX=6;
+  const max = Math.max(...data.map(d=>d.kcal), 10);
+  const n=data.length;
+  const slot=(W-padX*2)/n;
+  const barW=Math.min(slot*0.55, 44);
+  ctx.strokeStyle=border; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(padX, H-padB+0.5); ctx.lineTo(W-padX, H-padB+0.5); ctx.stroke();
+  data.forEach((d,i)=>{
+    const cx = padX + slot*i + slot/2;
+    const h = Math.round((H-padB-padT) * d.kcal / max);
+    const y = H-padB-h;
+    ctx.fillStyle = blue;
+    if(!d.today && d.kcal>0){ ctx.globalAlpha=0.55; }
+    if(d.kcal>0){
+      const r=Math.min(5,barW/2,h);
+      ctx.beginPath();
+      ctx.moveTo(cx-barW/2, H-padB);
+      ctx.lineTo(cx-barW/2, y+r);
+      ctx.arcTo(cx-barW/2, y, cx-barW/2+r, y, r);
+      ctx.lineTo(cx+barW/2-r, y);
+      ctx.arcTo(cx+barW/2, y, cx+barW/2, y+r, r);
+      ctx.lineTo(cx+barW/2, H-padB);
+      ctx.closePath(); ctx.fill();
+    } else {
+      ctx.fillStyle=soft;
+      ctx.fillRect(cx-barW/2, H-padB-3, barW, 3);
+    }
+    ctx.globalAlpha=1;
+    if(d.kcal>0){
+      ctx.fillStyle=text2; ctx.font="600 11px -apple-system,sans-serif"; ctx.textAlign="center";
+      ctx.fillText(fmt(d.kcal), cx, y-6);
+    }
+    ctx.fillStyle = d.today ? blue : text2;
+    ctx.font=(d.today?"700 ":"400 ")+"11px -apple-system,sans-serif"; ctx.textAlign="center";
+    ctx.fillText(d.label, cx, H-padB+16);
+    if(d.sub) ctx.fillText(d.sub, cx, H-padB+29);
+  });
+}
+
+/* ===== 月カレンダー（分析） ===== */
+let calMonth = (()=>{ const d=new Date(); d.setDate(1); d.setHours(0,0,0,0); return d; })();
+function renderMonthCal(){
+  const y=calMonth.getFullYear(), m=calMonth.getMonth();
+  $("#mTitle").textContent = y+"年"+(m+1)+"月";
+  $("#mGrid").innerHTML = calGridHtml(y, m, false);
+  $("#catLegend").innerHTML = CATALOG.map(c=>
+    `<span class="li"><span class="sw" style="background:${c.color}"></span>${c.cat}</span>`).join("");
+}
+
+/* ===== 週カレンダー（分析・日曜始まり） ===== */
+let weekStart = (()=>{ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-d.getDay()); return d; })();
+function renderWeekCal(){
+  const end = addDays(weekStart,6);
+  $("#wTitle").textContent = (weekStart.getMonth()+1)+"/"+weekStart.getDate()+"（日）〜 "+(end.getMonth()+1)+"/"+end.getDate()+"（土）";
+  const t = todayStr();
+  let rows = "";
+  let wkCount=0, wkVol=0, wkKcal=0; const wkDays=new Set();
+  for(let i=0;i<7;i++){
+    const d = addDays(weekStart,i);
+    const key = fmtDate(d);
+    const list = dayRecords(key);
+    const cats = dayCats(key);
+    const wdCls = i===0?"sun":i===6?"sat":"";
+    const isToday = key===t;
+    let body;
+    if(list.length){
+      const vol = sumVol(list);
+      const kcal = sumKcal(list);
+      wkCount += list.length; wkVol += vol; wkKcal += kcal; wkDays.add(key);
+      const badges = cats.map(c=>`<span class="badge" style="background:${CAT_META[c].color}">${c}</span>`).join("");
+      body = `<div class="badges">${badges}</div>
+        <div class="wstats"><b>${list.length}</b>種目 ・ 負荷量 <b>${fmtVolText(vol)}</b> ・ 🔥 <b>${fmt(kcal)}</b>kcal</div>`;
+    } else {
+      body = `<div class="wrest">記録なし</div>`;
+    }
+    rows += `<div class="wday">
+      <div class="wd ${wdCls}${isToday?" today":""}"><span class="ww">${WDAYS[d.getDay()]}</span><span class="dd">${d.getMonth()+1}/${d.getDate()}</span></div>
+      <div class="wbody">${body}</div>
+    </div>`;
+  }
+  $("#wList").innerHTML = rows;
+  $("#wTotal").innerHTML = `週合計：トレーニング <b>${wkDays.size}</b>日 ・ <b>${wkCount}</b>種目 ・ 負荷量 <b>${fmtVolText(wkVol)}</b> ・ 🔥 <b>${fmt(wkKcal)}</b>kcal`;
+}
+
+/* ===== エクスポート / インポート ===== */
+function doExport(){
+  const payload = {app:"kintore-log", version:3, exportedAt:new Date().toISOString(), settings, records};
+  const blob = new Blob([JSON.stringify(payload,null,2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "kintore_backup_"+todayStr()+".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+  toast("バックアップを書き出しました 📤");
+}
+function doImport(file){
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const data = JSON.parse(reader.result);
+      const recs = Array.isArray(data) ? data : (data.records||[]);
+      if(!Array.isArray(recs)) throw new Error();
+      const ids = new Set(records.map(r=>r.id));
+      let added=0;
+      recs.forEach(r=>{ if(r&&r.id&&r.date&&!ids.has(r.id)){ records.push(r); ids.add(r.id); added++; } });
+      if(data.settings&&data.settings.bodyWeight){ settings.bodyWeight=data.settings.bodyWeight; }
+      if(data.settings&&data.settings.recent){ settings.recent=Object.assign({},settings.recent,data.settings.recent); }
+      saveSettings(settings); $("#inBody").value=settings.bodyWeight;
+      records.sort((a,b)=>a.date<b.date?-1:1);
+      saveRecords(records); renderExSelect(true); renderAll();
+      toast(added+"件の記録を読み込みました 📥");
+    }catch(e){ toast("読み込めませんでした（JSON形式を確認）"); }
+  };
+  reader.readAsText(file);
+}
+
+/* ===== サンプルデータ ===== */
+function seedDemo(){
+  const names = [];
+  CATALOG.forEach(c=>c.items.forEach(it=>names.push({it, cat:c.cat})));
+  const pick = arr=>arr[Math.floor(Math.random()*arr.length)];
+  const today = new Date(); today.setHours(0,0,0,0);
+  let added = 0;
+  for(let i=34;i>=0;i--){
+    const d = addDays(today,-i);
+    if([1,3,5].indexOf(d.getDay())<0 && !(d.getDay()===6&&Math.random()<0.7)) continue;
+    const nEx = 2+Math.floor(Math.random()*3);
+    for(let j=0;j<nEx;j++){
+      const {it, cat} = pick(names);
+      let rec;
+      if(it.cardio){
+        const minutes = 20+Math.floor(Math.random()*4)*10;
+        rec = {date:fmtDate(d), name:it.n, cat, weight:0, reps:0, sets:0, minutes,
+          kcal:Math.round(calcKcal(it.m,minutes)), volume:0};
+      } else {
+        const nSets = 3+Math.floor(Math.random()*2);
+        const weight = it.w?(20+Math.floor(Math.random()*13)*5):0;
+        const rows = Array.from({length:nSets},()=>({w:weight, r:8+Math.floor(Math.random()*5)}));
+        const minutes = nSets*3;
+        rec = {date:fmtDate(d), name:it.n, cat, weight, reps:rows[0].r, sets:nSets, minutes,
+          setsDetail:rows, kcal:Math.round(calcKcal(it.m,minutes)),
+          volume:Math.round(rows.reduce((s,x)=>s+x.w*x.r,0))};
+      }
+      rec.id = "demo_"+i+"_"+j+"_"+Math.random().toString(36).slice(2,6);
+      records.push(rec);
+      added++;
+    }
+  }
+  saveRecords(records); renderAll();
+  toast("サンプルデータ "+added+"件を追加しました");
+}
+function clearAll(){
+  if(!confirm("全ての記録を削除します。よろしいですか？（エクスポート済みのバックアップからは復元できます）")) return;
+  records=[]; saveRecords(records); renderAll(); toast("全データを削除しました");
+}
+
+/* ===== タブ ===== */
+let activeTab = "home";
+function switchTab(name){
+  activeTab = name;
+  document.querySelectorAll("main > section").forEach(s=>s.hidden = (s.id!=="tab-"+name));
+  document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("on", b.dataset.tab===name));
+  $("#btnHistory").style.display = name==="home" ? "" : "none";
+  if(name==="home") renderHome();
+  if(name==="stats") renderStats();
+  if(name==="history") renderHistory();
+  window.scrollTo(0,0);
+}
+
+/* ===== 全体描画 ===== */
+function renderAll(){
+  renderToday();
+  if(activeTab==="home") renderHome();
+  if(activeTab==="history") renderHistory();
+  if(activeTab==="stats") renderStats();
+}
+
+/* ===== イベント ===== */
+$("#catChips").addEventListener("click", e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  selCat=+b.dataset.i; renderCatChips(); renderExSelect(false);
+});
+$("#exSelect").addEventListener("change", updateFieldVisibility);
+$("#inMin").addEventListener("input", updatePreview);
+$("#btnAdd").addEventListener("click", addRecord);
+document.addEventListener("click", e=>{
+  const d=e.target.closest(".del"); if(d) deleteRecord(d.dataset.id);
+});
+$("#segWeek").addEventListener("click", ()=>{ period="week"; renderStats(); });
+$("#segMonth").addEventListener("click", ()=>{ period="month"; renderStats(); });
+$("#mPrev").addEventListener("click", ()=>{ calMonth.setMonth(calMonth.getMonth()-1); renderMonthCal(); });
+$("#mNext").addEventListener("click", ()=>{ calMonth.setMonth(calMonth.getMonth()+1); renderMonthCal(); });
+$("#wPrev").addEventListener("click", ()=>{ weekStart.setDate(weekStart.getDate()-7); renderWeekCal(); });
+$("#wNext").addEventListener("click", ()=>{ weekStart.setDate(weekStart.getDate()+7); renderWeekCal(); });
+document.querySelectorAll(".tabbar button").forEach(b=>b.addEventListener("click", ()=>switchTab(b.dataset.tab)));
+$("#btnHistory").addEventListener("click", ()=>switchTab("history"));
+$("#backHome").addEventListener("click", ()=>switchTab("home"));
+$("#btnGoLog").addEventListener("click", ()=>switchTab("log"));
+$("#homeCalCard").addEventListener("click", ()=>switchTab("stats"));
+$("#inBody").addEventListener("change", ()=>{
+  const v = num($("#inBody").value);
+  if(v>=20 && v<=200){ settings.bodyWeight=v; saveSettings(settings); updatePreview(); toast("体重を保存しました"); }
+});
+$("#btnExport").addEventListener("click", doExport);
+$("#btnImport").addEventListener("click", ()=>$("#fileImport").click());
+$("#fileImport").addEventListener("change", e=>{ if(e.target.files[0]) doImport(e.target.files[0]); e.target.value=""; });
+$("#btnDemo").addEventListener("click", seedDemo);
+$("#btnClear").addEventListener("click", clearAll);
+window.addEventListener("resize", ()=>{ if(activeTab==="stats") renderStats(); });
+
+/* ===== 初期化 ===== */
+function init(){
+  $("#headerDate").textContent = jpDate(todayStr());
+  $("#inDate").value = todayStr();
+  $("#inBody").value = settings.bodyWeight;
+  renderCatChips();
+  renderExSelect(false);
+  renderSetRows();
+  renderToday();
+  if(QA_DEMO){ seedDemo(); }
+  switchTab(QA_TAB);
+}
+init();
+</script>
+</body>
+</html>
